@@ -6,7 +6,7 @@ name: CD — Build & Deploy
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 env:
@@ -47,16 +47,18 @@ jobs:
     name: 🚀 Deploy to Render
     needs: docker-build
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/master'
 
     steps:
       - name: Trigger Render deploy hook
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
-          if [ -z "${{ secrets.RENDER_DEPLOY_HOOK }}" ]; then
-            echo "⚠️  RENDER_DEPLOY_HOOK not configured — skipping deploy."
-            exit 0
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "⚠️  RENDER_DEPLOY_HOOK not configured — deploy failed."
+            exit 1
           fi
           echo "🚀 Triggering Render deploy…"
-          curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK"
           echo ""
           echo "✅ Deploy hook triggered successfully."
