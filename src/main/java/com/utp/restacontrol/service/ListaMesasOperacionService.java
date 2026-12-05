@@ -250,7 +250,7 @@ public class ListaMesasOperacionService {
 
         List<Map<String, Object>> history = jdbcTemplate.query(
                 """
-                        SELECT DATE(a.cierre_en AT TIME ZONE 'America/Lima')::date AS fecha,
+                        SELECT DATE(a.cierre_en) AS fecha,
                                COUNT(*) FILTER (WHERE a.estado::text = 'Cerrada' OR a.estado::text = 'cerrada') AS atenciones,
                                COALESCE(SUM(COALESCE(a.total_pagado, 0)), 0) AS ventas,
                                COALESCE(AVG(COALESCE(a.total_pagado, 0)), 0) AS ticket_promedio
@@ -258,7 +258,7 @@ public class ListaMesasOperacionService {
                         WHERE a.cierre_en IS NOT NULL
                           AND a.cierre_en >= ?::timestamp
                           AND a.cierre_en <= ?::timestamp
-                        GROUP BY DATE(a.cierre_en AT TIME ZONE 'America/Lima')
+                        GROUP BY DATE(a.cierre_en)
                         ORDER BY fecha ASC
                         """,
                 (rs, rowNum) -> {
@@ -495,7 +495,7 @@ public class ListaMesasOperacionService {
 
                 List<Map<String, Object>> trendRows = jdbcTemplate.query(
                                 """
-                                                SELECT DATE(a.cierre_en AT TIME ZONE 'America/Lima')::date AS fecha,
+                                                SELECT DATE(a.cierre_en) AS fecha,
                                                            COALESCE(SUM(dp.cantidad), 0) AS cantidad,
                                                            COALESCE(SUM((dp.cantidad * dp.precio_unit) - COALESCE(dp.descuento, 0)), 0) AS monto
                                                 FROM atenciones a
@@ -507,7 +507,7 @@ public class ListaMesasOperacionService {
                                                   AND LOWER(COALESCE(a.estado::text, '')) = 'cerrada'
                                                   AND dp.id_plato IS NOT NULL
                                                   AND LOWER(COALESCE(dp.estado_cocina::text, '')) <> 'cancelado'
-                                                GROUP BY DATE(a.cierre_en AT TIME ZONE 'America/Lima')
+                                                GROUP BY DATE(a.cierre_en)
                                                 ORDER BY fecha ASC
                                                 """,
                                 (rs, rowNum) -> {
@@ -659,7 +659,7 @@ public class ListaMesasOperacionService {
                                 """
                                                 WITH atenciones_cerradas AS (
                                                         SELECT a.id,
-                                                                   DATE(a.cierre_en AT TIME ZONE 'America/Lima')::date AS fecha,
+                                                                   DATE(a.cierre_en) AS fecha,
                                                                    COALESCE(a.propina, 0) AS propina
                                                         FROM atenciones a
                                                         WHERE a.cierre_en IS NOT NULL

@@ -1,25 +1,56 @@
+
 name: CI - RestaControl
 
 on:
   push:
     branches:
-      - practica-semana-13-ci
+      - master
   pull_request:
     branches:
       - master
 
 jobs:
-  pruebas:
+  build-test:
+    name: Compilar y probar
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: restaurante
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/restaurante
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
 
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
         with:
-          node-version: '22'
+          distribution: temurin
+          java-version: '17'
+          cache: maven
 
-      - name: Ejecutar pruebas automatizadas
-        run: npm test
+      - name: Crear esquema de la base de datos
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d restaurante -f database/01_schema.sql
+        env:
+          PGPASSWORD: postgres
+
+      - name: Compilar y ejecutar pruebas
+        run: |
+          chmod +x mvnw
+          ./mvnw -B verify
