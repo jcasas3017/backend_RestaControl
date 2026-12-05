@@ -33,6 +33,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import java.io.IOException;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
@@ -44,6 +45,10 @@ import java.util.stream.Collectors;
 
 @Service
 public class ReservaCrudService {
+
+    // Zona horaria del restaurante. En Render y en Docker el servidor esta en UTC,
+    // asi que sin esto la hora actual quedaria 5 horas adelantada respecto a Lima.
+    private static final ZoneId LIMA_ZONE = ZoneId.of("America/Lima");
 
     private final ReservaRepository reservaRepository;
     private final ClienteRepository clienteRepository;
@@ -188,8 +193,8 @@ public class ReservaCrudService {
                 request.getCantidadPersonas(),
                 request.getEstado()
         );
-        // Una reserva nueva no puede quedar en una fecha que ya paso
-        if (request.getFechaHora().isBefore(LocalDateTime.now())) {
+        // Una reserva nueva no puede quedar en una fecha que ya paso (hora de Lima)
+        if (request.getFechaHora().isBefore(LocalDateTime.now(LIMA_ZONE))) {
             throw new IllegalArgumentException("La fecha y hora de la reserva no puede ser pasada");
         }
         validarCruceHorario(request.getIdMesa(), request.getFechaHora(), null);
