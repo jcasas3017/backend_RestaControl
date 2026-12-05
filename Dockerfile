@@ -23,6 +23,6 @@ COPY --from=builder /app/target/restacontrol-0.0.1-SNAPSHOT.jar app.jar
 RUN chown -R app:app /app
 USER app
 
-EXPOSE 8080
+EXPOSE 7070
 
 ENTRYPOINT ["java", "-jar", "app.jar"]
